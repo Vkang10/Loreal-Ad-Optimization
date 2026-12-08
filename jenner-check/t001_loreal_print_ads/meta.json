@@ -1,0 +1,1 @@
+{"bundle":"t001_loreal_print_ads","source_file":"L'oreal.sas","source_blob_sha":"f3dfb29176afe8703b6caca9f0d84631c5c73535","source_commit":"a0a7fdfa8256639ec702f8c74801f880ff2e7eeb","notes":"Print-ad eye-tracking analysis (MEANS, UNIVARIATE, SGPLOT, CORR, GENMOD). Only edit: libname proj2 path set to '.'; autoexec writes 30 mock rows into proj2.printads."}
