@@ -1,0 +1,170 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname proj2 '.';
+NOTE: Library PROJ2 assigned path=..
+3          data proj2.printads;
+4            input brand $ brand_fix pic_fix brand_size pic_size page_pos page_num recall_accu recall_time;
+5            datalines;
+36         ;
+37         run;
+NOTE: DATA PROJ2.PRINTADS
+
+NOTE: Processing inline DATALINES (30 lines)
+
+NOTE: The data set PROJ2.PRINTADS has 30 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+38         libname proj2 '.';
+NOTE: Library PROJ2 assigned path=..
+39
+40         data temp;    /* You can give any name for the temporary data file */
+41         set proj2.printads;
+42
+43         /* create a dummy variable for the L'Oreal ad */
+44         if brand='LOreal' then loreal=1;
+45         else loreal=0;
+46
+47         /* create a variable for brand length */
+48         brandlength=length(brand);
+49         run;
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 30 observations read from the data set PROJ2.PRINTADS.
+NOTE: The data set WORK.TEMP has 30 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+50
+51         *means;
+52         proc means;
+53         var brand_fix pic_fix;
+54         class page_pos;
+55         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+56
+57         proc means;
+58         var recall_accu;
+59         class page_pos;
+60         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+61
+62         proc means;
+63         var brand_fix pic_fix page_num;
+64         class recall_accu;
+65         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+66
+67         proc means;
+68          var recall_time;
+69         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+70
+71         /*distribution*/
+72         PROC UNIVARIATE DATA=temp  PLOT;
+73         	VAR page_num;
+74         RUN;
+NOTE: PROC UNIVARIATE
+75         PROC sgplot DATA=temp;
+76         	histogram page_num;
+77         RUN;
+NOTE: PROC SGPLOT data=WORK.TEMP
+
+NOTE: Listing image output written to ./ods_output/sgplot.svg.
+78
+79         PROC UNIVARIATE DATA=temp  PLOT;
+80         	VAR brand_size;
+81         RUN;
+NOTE: PROC UNIVARIATE
+82         PROC sgplot DATA=temp;
+83         	histogram brand_size;
+84         RUN;
+NOTE: PROC SGPLOT data=WORK.TEMP
+
+NOTE: Listing image output written to ./ods_output/sgplot1.svg.
+85
+86         PROC UNIVARIATE DATA=temp  PLOT;
+87         	VAR pic_size;
+88         RUN;
+NOTE: PROC UNIVARIATE
+89         PROC sgplot DATA=temp;
+90         	histogram pic_size;
+91         RUN;
+NOTE: PROC SGPLOT data=WORK.TEMP
+
+NOTE: Listing image output written to ./ods_output/sgplot2.svg.
+92
+93         *correlation;
+94         proc corr;
+95         var brand_fix brand_size page_num;
+96         run;
+NOTE: PROC CORR data=WORK.TEMP
+
+97
+98         proc corr;
+99         var pic_fix pic_size page_num;
+100        run;
+NOTE: PROC CORR data=WORK.TEMP
+
+101
+102        /*means between loreal and other brand*/
+103        proc means;
+104        var brand_fix brand_size pic_fix pic_size page_num page_pos recall_time recall_accu brandlength;
+105        class loreal;
+106        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+107
+108        /* Poisson Regression Models */
+109
+110        /* For BRAND_FIX: fixation counts of the brand element */
+111        proc genmod data=temp;
+112             model brand_fix=brand_size page_pos page_num loreal brandlength/
+113                   dist=poisson link=log;
+114             title 'Poission Regression for brand fixation count';
+115
+116        /* For PIC_FIX: fixation counts of the pictorial element */
+117        proc genmod data=temp;
+NOTE: PROC GENMOD data=WORK.TEMP
+
+NOTE: Algorithm converged.
+118             model pic_fix=pic_size page_pos page_num loreal/
+119                   dist=poisson link=log;
+120             title 'Poission Regression for pictorial fixation count';
+121
+122        /* Binary Logit Model */
+123        proc genmod data=temp descending;
+NOTE: PROC GENMOD data=WORK.TEMP
+
+NOTE: Algorithm converged.
+124             model recall_accu=brand_fix pic_fix page_pos page_num loreal brandlength RECALL_TIME brandlength*RECALL_TIME/
+125        	       dist=binomial link=logit;
+126             title 'Binary Logit Model for Recall Accuracy = 1';
+127        run;
+NOTE: PROC GENMOD data=WORK.TEMP
+
+NOTE: Algorithm converged.
+128
+129        proc genmod data=temp descending;
+130             model recall_accu=brand_fix pic_fix page_pos page_num loreal brandlength RECALL_TIME RECALL_TIME*RECALL_TIME brandlength*RECALL_TIME/
+131        	       dist=binomial link=logit;
+132             title 'Binary Logit Model for Recall Accuracy = 1';
+133        run;
+NOTE: PROC GENMOD data=WORK.TEMP
+
+NOTE: Algorithm converged.
+134
+135        proc genmod data=temp descending;
+136             model recall_accu=brand_fix pic_fix page_pos page_num loreal RECALL_TIME/
+137        	       dist=binomial link=logit;
+138             title 'Binary Logit Model for Recall Accuracy = 1';
+139        run;
+NOTE: PROC GENMOD data=WORK.TEMP
+
+NOTE: Algorithm converged.
+140
